@@ -19,7 +19,7 @@ Annotated videos produced by this project.
 - `abbey_road_day_heatmap.mp4`, `shinjuku_heatmap.mp4`: made from [`samples/abbey_road_day_20s.mp4`](../samples/README.md) and [`samples/shinjuku_20s.mp4`](../samples/README.md) with the same command as above (only the input and output names change). Shinjuku source: Tokyo Shinjuku crossing live webcam on YouTube: https://www.youtube.com/watch?v=6dp-bvQ7RWo.
 - `street_2_heatmap.mp4`, `street_3_heatmap.mp4`: made from public street recordings.
 
-All videos here are the tool's side-by-side output re-encoded for the repository (H.264, 1920 px wide, 15 FPS). `docs/assets/demo.gif` is also made from the tool's output on the same kind of public footage.
+All videos here are the tool's side-by-side output (H.264, 1920 px wide, 15 FPS). `docs/assets/demo.gif` is also made from the tool's output on the same kind of public footage.
 
 People appear in public spaces; the outputs are shown only to illustrate the method.
-If you appear in a video and want it removed, please open an issue.
+If you appear in a video and want it removed, please please open an issue.

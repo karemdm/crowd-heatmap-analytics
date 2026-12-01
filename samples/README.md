@@ -19,7 +19,7 @@ Captured from public live webcams on YouTube:
 - `abbey_road_20s.mp4`, `abbey_road_day_20s.mp4`: Abbey Road crossing live webcam on YouTube: https://www.youtube.com/watch?v=zMCea32gpmg
 - `shinjuku_20s.mp4`: Tokyo Shinjuku crossing live webcam on YouTube: https://www.youtube.com/watch?v=6dp-bvQ7RWo
 
-The daytime Abbey Road and Shinjuku clips are cut from the longer clips of the [directional-line-crossing-counter](https://github.com/karemdm/directional-line-crossing-counter) samples (`abbey_road_3min.mp4` from 150 s, `shinjuku_3min.mp4` from 64 s), choosing the 20 s with the most people.
+The daytime Abbey Road and Shinjuku clips are 20 s cuts of the longer clips in the [directional-line-crossing-counter](https://github.com/karemdm/directional-line-crossing-counter) samples (`abbey_road_3min.mp4` from 150 s, `shinjuku_3min.mp4` from 64 s).
 
 People appear in a public space. The clips are included only to demonstrate the tool; if you appear in one and want it
-removed, please open an issue.
+removed, please please open an issue.
