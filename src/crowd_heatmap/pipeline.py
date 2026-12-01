@@ -70,10 +70,10 @@ def save_heatmap_image(heat: HeatmapAccumulator, path: str) -> bool:
         ``True`` if the file was written, ``False`` otherwise (the error is
         logged; a failed export does not abort the run).
     """
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     try:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         written = cv2.imwrite(path, heat.colorized())
-    except cv2.error as exc:  # e.g. unsupported or missing file extension.
+    except (OSError, cv2.error) as exc:  # e.g. unwritable folder or unsupported extension.
         logger.error("Could not write heatmap image %s: %s", path, exc)
         return False
     if written:
@@ -99,51 +99,89 @@ def process_video(input_path: str, output_path: str, cfg: Config) -> int:
         Number of frames written.
 
     Raises:
-        ValueError: If the input video cannot be opened, or an output path
-            equals the input video.
+        ValueError: If the input video cannot be opened, an output path
+            equals the input video, or a configuration value is out of range.
         RuntimeError: If the output writer cannot be opened.
     """
     check_distinct_paths(input_path, output_path, cfg.save_heatmap)
     from ultralytics import YOLO  # Heavy import kept local to the pipeline.
 
     cap = cv2.VideoCapture(input_path)
-    if not cap.isOpened():
-        raise ValueError(f"Unable to open video source: {input_path}")
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    if width <= 0 or height <= 0:
-        cap.release()
-        raise ValueError(f"Could not read frame size of video source: {input_path}")
-    fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
-    if not math.isfinite(fps) or fps <= 0:
-        logger.warning("Source FPS unavailable; using %.0f", FALLBACK_FPS)
-        fps = FALLBACK_FPS
-
-    # Load the model before creating the writer, so a bad --model leaves no empty file.
+    writer = None
     try:
+        if not cap.isOpened():
+            raise ValueError(f"Unable to open video source: {input_path}")
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        if width <= 0 or height <= 0:
+            raise ValueError(f"Could not read frame size of video source: {input_path}")
+        fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+        if not math.isfinite(fps) or fps <= 0:
+            logger.warning("Source FPS unavailable; using %.0f", FALLBACK_FPS)
+            fps = FALLBACK_FPS
+
+        # Build everything that can reject its arguments, and load the model,
+        # before creating the writer, so a bad setting leaves no empty file.
+        heat = HeatmapAccumulator(width, height, cfg.decay, cfg.intensity,
+                                  cfg.radius, cfg.blur, fps)
+        trails = TrajectoryStore(cfg.trail, cfg.trail_max_age)
         model = YOLO(cfg.model)
-    except Exception:
-        cap.release()
-        raise
 
-    out_dir = os.path.dirname(os.path.abspath(output_path))
-    os.makedirs(out_dir, exist_ok=True)
-    writer = cv2.VideoWriter(
-        output_path, cv2.VideoWriter_fourcc(*cfg.fourcc), fps, (width * 2, height)
-    )
-    if not writer.isOpened():
-        cap.release()
-        raise RuntimeError(f"Failed to open VideoWriter for: {output_path}")
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        writer = cv2.VideoWriter(
+            output_path, cv2.VideoWriter_fourcc(*cfg.fourcc), fps, (width * 2, height)
+        )
+        if not writer.isOpened():
+            raise RuntimeError(f"Failed to open VideoWriter for: {output_path}")
 
-    ratio = _display_ratio(cfg, width * 2, height) if cfg.display else 1.0
-    heat = HeatmapAccumulator(width, height, cfg.decay, cfg.intensity, cfg.radius, cfg.blur, fps)
-    trails = TrajectoryStore(cfg.trail, cfg.trail_max_age)
+        logger.info("Model %s (conf=%.2f, imgsz=%d, tracker=%s)",
+                    cfg.model, cfg.conf, cfg.imgsz, cfg.tracker)
+        logger.info("Writing output to %s", output_path)
+        frames = _run_loop(cap, writer, model, heat, trails, cfg, width, height)
+    finally:
+        cap.release()
+        if writer is not None:
+            writer.release()
+        if cfg.display:
+            _close_windows()
+
+    logger.info("Saved %s (%d frames).", output_path, frames)
+    if frames == 0:
+        logger.warning("No frames were processed; %s holds no video.", output_path)
+    elif cfg.save_heatmap:
+        save_heatmap_image(heat, cfg.save_heatmap)
+    return frames
+
+
+def _close_windows() -> None:
+    """Closes the preview windows, ignoring builds without GUI support."""
+    try:
+        cv2.destroyAllWindows()
+    except cv2.error:
+        pass
+
+
+def _run_loop(cap, writer, model, heat: HeatmapAccumulator, trails: TrajectoryStore,
+              cfg: Config, width: int, height: int) -> int:
+    """Reads frames, tracks, renders and writes them until the stream ends.
+
+    Args:
+        cap: Opened ``cv2.VideoCapture``.
+        writer: Opened ``cv2.VideoWriter`` for the ``2 * width`` by ``height`` output.
+        model: Ultralytics model exposing ``track``.
+        heat: Heatmap accumulator, updated in place.
+        trails: Trajectory store, updated in place.
+        cfg: Pipeline configuration.
+        width: Frame width of the output panels.
+        height: Frame height of the output panels.
+
+    Returns:
+        Number of frames written. Stops early on ``Q`` in the preview or Ctrl+C.
+    """
+    display = cfg.display
+    ratio = _display_ratio(cfg, width * 2, height) if display else 1.0
     stats = OccupancyStats()
     frames = 0
-
-    logger.info("Model %s (conf=%.2f, imgsz=%d, tracker=%s)",
-                cfg.model, cfg.conf, cfg.imgsz, cfg.tracker)
-    logger.info("Writing output to %s", output_path)
     try:
         while True:
             ok, frame = cap.read()
@@ -173,22 +211,17 @@ def process_video(input_path: str, output_path: str, cfg: Config) -> int:
             writer.write(combined)
             frames += 1
 
-            if cfg.display:
-                cv2.imshow(cfg.window_name, resize_for_display(combined, ratio))
-                if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
+            if display:
+                try:
+                    cv2.imshow(cfg.window_name, resize_for_display(combined, ratio))
+                    key = cv2.waitKey(1) & 0xFF
+                except cv2.error as exc:  # OpenCV build without GUI support.
+                    logger.warning("Preview unavailable, continuing without it: %s", exc)
+                    display = False
+                    continue
+                if key in (ord("q"), ord("Q")):
                     logger.info("Stopped by user.")
                     break
     except KeyboardInterrupt:
         logger.info("Interrupted.")
-    finally:
-        cap.release()
-        writer.release()
-        if cfg.display:
-            cv2.destroyAllWindows()
-        logger.info("Saved %s (%d frames).", output_path, frames)
-
-    if frames == 0:
-        logger.warning("No frames were processed; %s holds no video.", output_path)
-    elif cfg.save_heatmap:
-        save_heatmap_image(heat, cfg.save_heatmap)
     return frames

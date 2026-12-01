@@ -48,9 +48,11 @@ def select_input() -> Optional[str]:
     from tkinter import filedialog
 
     root = tk.Tk()
-    root.withdraw()
-    path = filedialog.askopenfilename(title="Select input video", filetypes=VIDEO_TYPES)
-    root.destroy()
+    try:
+        root.withdraw()
+        path = filedialog.askopenfilename(title="Select input video", filetypes=VIDEO_TYPES)
+    finally:
+        root.destroy()
     return path or None
 
 
@@ -69,13 +71,15 @@ def select_output(input_path: str) -> Optional[str]:
     ext = os.path.splitext(input_path)[1]
     default = default_output_path(input_path)
     root = tk.Tk()
-    root.withdraw()
-    path = filedialog.asksaveasfilename(
-        title="Save processed video as",
-        initialdir=os.path.dirname(default) or None,
-        initialfile=os.path.basename(default),
-        defaultextension=ext,
-        filetypes=[("Video files", f"*{ext}"), ("All files", "*.*")],
-    )
-    root.destroy()
+    try:
+        root.withdraw()
+        path = filedialog.asksaveasfilename(
+            title="Save processed video as",
+            initialdir=os.path.dirname(default) or None,
+            initialfile=os.path.basename(default),
+            defaultextension=ext,
+            filetypes=[("Video files", f"*{ext}"), ("All files", "*.*")],
+        )
+    finally:
+        root.destroy()
     return path or None

@@ -8,8 +8,6 @@ from typing import List, Optional
 class Config:
     """Runtime configuration for the tracking + heatmap pipeline.
 
-    Defaults reproduce the behaviour of the original prototype.
-
     Attributes:
         model: Ultralytics weights path or official model name (auto-downloaded).
         conf: Detection confidence threshold (low to catch small, distant people).

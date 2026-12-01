@@ -41,3 +41,31 @@ def test_output_equal_to_input_returns_exit_code_1(tmp_path):
 def test_default_output_path():
     assert default_output_path("dir/clip.mp4") == "dir/clip_proc.mp4"
     assert default_output_path("clip") == "clip_proc"
+
+
+def test_unavailable_file_dialogs_return_exit_code_1(monkeypatch):
+    def no_display():
+        raise RuntimeError("no display")
+
+    monkeypatch.setattr("crowd_heatmap.dialogs.select_input", no_display)
+    assert main([]) == 1
+
+
+def test_cancelled_dialog_exits_cleanly(monkeypatch):
+    monkeypatch.setattr("crowd_heatmap.dialogs.select_input", lambda: None)
+    assert main([]) == 0
+
+
+def test_pipeline_errors_map_to_exit_code_1(monkeypatch):
+    def fail(*args):
+        raise ValueError("boom")
+
+    monkeypatch.setattr("crowd_heatmap.pipeline.process_video", fail)
+    assert main(["-i", "x.mp4", "--no-display"]) == 1
+
+
+def test_zero_frames_map_to_exit_code_1_and_success_to_0(monkeypatch):
+    monkeypatch.setattr("crowd_heatmap.pipeline.process_video", lambda *a: 0)
+    assert main(["-i", "x.mp4", "--no-display"]) == 1
+    monkeypatch.setattr("crowd_heatmap.pipeline.process_video", lambda *a: 5)
+    assert main(["-i", "x.mp4", "--no-display"]) == 0

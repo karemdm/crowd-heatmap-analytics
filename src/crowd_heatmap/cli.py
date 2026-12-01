@@ -98,11 +98,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not input_path:
         from crowd_heatmap.dialogs import select_input, select_output
 
-        input_path = select_input()
-        if not input_path:
-            logger.info("No input file selected. Exiting.")
-            return 0
-        output_path = output_path or select_output(input_path)
+        try:
+            input_path = select_input()
+            if not input_path:
+                logger.info("No input file selected. Exiting.")
+                return 0
+            output_path = output_path or select_output(input_path)
+        except Exception as exc:  # TclError without a display, ImportError without Tk.
+            logger.error("File dialogs are unavailable (%s). Pass --input.", exc)
+            return 1
         if not output_path:
             logger.info("No output file selected. Exiting.")
             return 0

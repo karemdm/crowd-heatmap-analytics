@@ -66,3 +66,10 @@ def test_save_heatmap_image_writes_png(tmp_path):
 def test_save_heatmap_image_bad_extension_does_not_raise(tmp_path):
     heat = HeatmapAccumulator(30, 20, radius=2, blur=3)
     assert save_heatmap_image(heat, str(tmp_path / "heat.unknownext")) is False
+
+
+def test_save_heatmap_image_unwritable_folder_does_not_raise(tmp_path):
+    heat = HeatmapAccumulator(30, 20, radius=2, blur=3)
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    assert save_heatmap_image(heat, str(blocker / "sub" / "h.png")) is False
