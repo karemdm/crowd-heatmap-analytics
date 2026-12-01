@@ -22,4 +22,4 @@ Captured from public live webcams on YouTube:
 The daytime Abbey Road and Shinjuku clips are 20 s cuts of the longer clips in the [directional-line-crossing-counter](https://github.com/karemdm/directional-line-crossing-counter) samples (`abbey_road_3min.mp4` from 150 s, `shinjuku_3min.mp4` from 64 s).
 
 People appear in a public space. The clips are included only to demonstrate the tool; if you appear in one and want it
-removed, please contact the repository owner.
+removed, please please open an issue.
