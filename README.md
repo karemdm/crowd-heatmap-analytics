@@ -130,7 +130,7 @@ Without `--input`, an open dialog asks for the video and a save dialog proposes 
 | `--imgsz` | `1920` | Inference image size. |
 | `--tracker` | `bytetrack.yaml` | Ultralytics tracker config (`botsort.yaml` also works). |
 | `--decay` | `0.995` | Decay of accumulated heat per frame at 30 FPS (reference). At another FPS the per-frame factor is `decay ** (30 / fps)`, so the half-life in seconds is the same: `0.995` halves in about 4.6 s. |
-| `--intensity` | `3.5` | Value painted inside each foot-point circle (> 0). Kept from the prototype; it has no visible effect on the video or the saved image, because the display is min-max normalized (see docs). |
+| `--intensity` | `3.5` | Value painted inside each foot-point circle (> 0). It has no visible effect on the video or the saved image, because the display is min-max normalized (see docs). |
 | `--radius` | `18` | Foot-point circle radius in pixels, tuned for 1920-px-wide input (see [resolution scaling](docs/how-it-works.md#resolution-scaling)). |
 | `--blur` | `35` | Gaussian kernel size in pixels (odd), tuned for 1920-px-wide input; scale it with `--radius`. |
 | `--alpha` | `0.6` | Weight of the original frame in the blend; the colormap gets `1 - alpha`. |
@@ -188,10 +188,11 @@ crowd-heatmap-analytics/
     trajectories.py         # TrajectoryStore (stdlib)
   tests/
     test_cli.py  test_heatmap.py  test_layout.py  test_paths.py
-    test_pipeline_helpers.py  test_rendering.py  test_stats.py  test_trajectories.py
+    test_pipeline_helpers.py  test_pipeline_run.py  test_rendering.py  test_stats.py
+    test_trajectories.py
 ```
 
-Tests use synthetic data only (no model, no video): `pip install pytest` and run `pytest` from the repository root (`pyproject.toml` puts `src` on the path). The tracking loop itself (`process_video`) is not covered by automated tests.
+Tests use synthetic data only (no model weights, no video files; the tracking loop is exercised with a fake model, capture and writer): `pip install pytest` and run `pytest` from the repository root (`pyproject.toml` puts `src` on the path).
 
 ## Limitations
 
