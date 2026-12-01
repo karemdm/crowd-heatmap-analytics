@@ -40,6 +40,15 @@ flowchart TD
     I --> J["Output video + live preview"]
 ```
 
+### Architecture
+
+`cli.py` parses the arguments into a `Config` (`config.py`; `dialogs.py` supplies file dialogs and the screen size when no
+`--input` is given). `pipeline.py` owns the video loop: it runs the Ultralytics tracker on each frame, updates
+`OccupancyStats` (`stats.py`), `TrajectoryStore` (`trajectories.py`) and the `HeatmapAccumulator` (`heatmap.py`), draws both
+panels with `rendering.py`, writes the side-by-side frame, and shows the preview scaled by `layout.py`. `paths.py` refuses
+outputs that would overwrite the input. Everything except the tracker, OpenCV drawing and the heatmap arrays is standard
+library only, so the logic is tested with a fake model, capture and writer.
+
 Details, formulas and tuning tips: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Installation
@@ -83,7 +92,7 @@ Requires Python 3.9+. A CUDA GPU is strongly recommended: the default model (`yo
 
 ## Results
 
-Example outputs produced by this project (re-encoded to H.264, 1920 px wide, 15 FPS, no audio):
+Example outputs produced by this project (H.264, 1920 px wide, 15 FPS, no audio):
 
 | File | Content |
 |---|---|
