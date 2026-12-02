@@ -22,4 +22,4 @@ Annotated videos produced by this project.
 All videos here are the tool's side-by-side output (H.264, 1920 px wide, 15 FPS). `docs/assets/demo.gif` is also made from the tool's output on the same kind of public footage.
 
 People appear in public spaces; the outputs are shown only to illustrate the method.
-If you appear in a video and want it removed, please please open an issue.
+If you appear in a video and want it removed, please open an issue.
