@@ -12,6 +12,16 @@
 crowd-heatmap -i samples/abbey_road_20s.mp4 -o outputs/abbey_road_proc.mp4 --no-display
 ```
 
+## Source capture
+
+[`source/abbey_road_night_60s.mp4`](source/abbey_road_night_60s.mp4) is the original 60 s capture (1920×1080, 30 FPS, no audio) of the Abbey Road
+crossing live webcam at night. `abbey_road_20s.mp4` is the first 20 s of that capture, cut with:
+
+```bash
+cd samples
+ffmpeg -i source/abbey_road_night_60s.mp4 -t 20 -an -c:v libx264 -crf 18 abbey_road_20s.mp4
+```
+
 ## Source
 
 Captured from public live webcams on YouTube:
